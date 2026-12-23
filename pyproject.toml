@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "birotation-relative-pose"
+version = "0.1.0"
+description = "Independent implementation of Zhao et al., arXiv:2505.02025v1"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "opencv-python-headless>=4.8"]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.7"]
+matching = ["torch>=2.6", "kornia==0.8.2"]
+
+[project.scripts]
+birotation = "birotation.__main__:main"
+
+[tool.setuptools]
+packages = ["birotation"]
