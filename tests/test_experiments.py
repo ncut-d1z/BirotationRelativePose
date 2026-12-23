@@ -9,11 +9,18 @@ from numpy.testing import assert_allclose
 from birotation.geometry import exp
 from experiments.kitti import calibration
 from experiments.pairs import read_image, restore, score
-from experiments.synthetic import K, scene
+from experiments.rotation import homography_rotation
+from experiments.synthetic import K, project, scene
 from experiments.trajectory import from_relative, trajectory_errors
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_homography_baseline_recovers_rotation(self):
+        points = np.random.default_rng(42).uniform(-1, 1, (50, 3)) + [0, 0, 4.0]
+        R = exp([0.04, 0.02, -0.1])
+        r = homography_rotation(project(points, K), project(points @ R.T, K), K)
+        assert_allclose(r, R, atol=2e-6)
+
     def test_composition_direction(self):
         R = exp([0.02, -0.1, 0.2])
         t = np.array([0.0, 0.0, -1.0])
