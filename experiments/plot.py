@@ -47,6 +47,9 @@ def finish(fig, axes, title, subtitle, out):
     fig.tight_layout(rect=(0.015, 0.01, 0.99, 0.865), w_pad=2.2, h_pad=2.3)
     fig.savefig(out, metadata={"Date": None})
     plt.close(fig)
+    if Path(out).suffix == ".svg":
+        text = Path(out).read_text(encoding="utf-8")
+        Path(out).write_text(text.replace(" \n", "\n"), encoding="utf-8")
 
 
 def robustness(path, out):
