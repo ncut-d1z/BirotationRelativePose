@@ -39,7 +39,7 @@ class BirotationTests(unittest.TestCase):
                 _, jac, _ = linearize(a, b, i, kind)
                 for col, h in enumerate(1e-6 * np.eye(6)):
 
-                    def residual(d):
+                    def residual(d, i=i, kind=kind):
                         return linearize(a @ exp(d[:3]).T, b @ exp(d[3:]).T, i, kind)[0]
 
                     numeric = (residual(h) - residual(-h)) / 2e-6
@@ -118,6 +118,15 @@ class BirotationTests(unittest.TestCase):
         self.assertIsNone(fit.t)
         self.assertIsNone(fit.E)
         assert_allclose(fit.R, self.R, atol=1e-12)
+
+    def test_exact_rotation_without_a_prior(self):
+        for R in (self.R, np.eye(3)):
+            q = project(self.X @ R.T, self.K2)
+            fit = estimate(self.p, q, K, self.K2)
+            self.assertIsNone(fit.t)
+            self.assertIsNone(fit.t_init)
+            self.assertIsNone(fit.E)
+            assert_allclose(fit.R, R, atol=1e-12)
 
     def test_outliers_and_iteration_limit(self):
         p, q, R, t = scene(self.rng, "outliers", 0.2)

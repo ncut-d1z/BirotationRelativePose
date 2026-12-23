@@ -42,7 +42,7 @@ class Pose:
     axis: str
     fits: tuple[Fit, ...]
     R_init: np.ndarray
-    t_init: np.ndarray
+    t_init: np.ndarray | None
 
     @property
     def best(self):
@@ -181,7 +181,22 @@ def estimate(
         or max_steps < 1
     ):
         raise ValueError("invalid damping, threshold or iteration limit")
+    exact_rotation = False
     if initial is None:
+        if method not in ("five", "eight", "magsac"):
+            raise ValueError("unknown initializer")
+        # A true zero baseline makes the five-point polynomial singular.
+        # Only accept a global rotation that explains *every* ray to roundoff.
+        U, _, Vt = np.linalg.svd(b.T @ a)
+        align = U @ Vt
+        exact_rotation = (
+            np.linalg.det(align) > 0
+            and np.max(np.linalg.norm(a @ align.T - b, axis=1)) < 1e-10
+        )
+    if exact_rotation:
+        # The arbitrary gauge lets all three models run. Do not report it as t.
+        R, t = align, np.array([1.0, 0.0, 0.0])
+    elif initial is None:
         focal = np.mean([np.diag(K)[:2] for K in (K1, K2)])
         try:
             R, t = initialize(a, b, method, threshold_px / focal)
@@ -211,4 +226,4 @@ def estimate(
         raise PoseError("all requested axes are degenerate")
     best = min(fits, key=lambda fit: beta["XYZ".index(fit.axis)] * fit.cost)
     result = recover(best, a, b, check_four, rotation_only)
-    return Pose(*result, best.axis, tuple(fits), R, t)
+    return Pose(*result, best.axis, tuple(fits), R, None if exact_rotation else t)
