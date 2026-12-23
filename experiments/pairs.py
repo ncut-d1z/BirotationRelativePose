@@ -48,7 +48,12 @@ def score(p, q, K1, K2, R, t):
             rows[method + "+bi"] = errors(fit.R, fit.t, R, t)
             if method == "five":
                 raw = estimate(
-                    p, q, K1, K2, initial=(fit.R_init, fit.t_init), metric="ratio"
+                    p,
+                    q,
+                    K1,
+                    K2,
+                    initial=None if fit.t_init is None else (fit.R_init, fit.t_init),
+                    metric="ratio",
                 )
                 rows["five+ratio"] = errors(raw.R, raw.t, R, t)
         except PoseError:
@@ -118,7 +123,7 @@ def main():
                 )
         for method in methods:
             e = [
-                max(r["rotation_deg"], r["translation_deg"])
+                max(r["rotation_deg"], r["translation_deg"] or 0.0)
                 for r in records
                 if r["matcher"] == name and r["method"] == method
             ]

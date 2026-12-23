@@ -32,6 +32,19 @@ class BirotationTests(unittest.TestCase):
                 assert_allclose(r2.T @ r1, self.R, atol=1e-14)
                 assert_allclose(-r2[i], t / np.linalg.norm(t), atol=1e-14)
 
+    def test_axis_residuals_agree_modulo_pi_at_common_initial_pose(self):
+        a, b = self.rng.normal(size=(2, 100, 3))
+        t = np.array([-0.31, 0.77, 0.15])
+        angles = []
+        for i in range(3):
+            r1, r2 = frame(self.R, t, i)
+            e, _, mask = linearize(a @ r1.T, b @ r2.T, i)
+            self.assertTrue(mask.all())
+            # Reflection changes the sign, principal branches add multiples of pi.
+            angles.append(np.abs(np.sin(e)))
+        for v in angles[1:]:
+            assert_allclose(v, angles[0], atol=1e-13)
+
     def test_left_jacobian_all_columns(self):
         a, b = self.rng.uniform(0.25, 1, (2, 30, 3))
         for kind in ("angle", "ratio"):
